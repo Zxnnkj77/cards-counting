@@ -327,6 +327,104 @@
       letter-spacing: 0;
     }
 
+    .instructions-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(23, 32, 51, 0.42);
+    }
+
+    .instructions-overlay[hidden] {
+      display: none;
+    }
+
+    .instructions-panel {
+      width: min(680px, 100%);
+      max-height: min(760px, 92vh);
+      overflow: auto;
+      border: 1px solid rgba(23, 32, 51, 0.14);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      padding: clamp(18px, 3vw, 28px);
+    }
+
+    .instructions-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .instructions-header h2 {
+      margin: 0 0 6px;
+      font-size: clamp(1.35rem, 3vw, 2rem);
+      letter-spacing: 0;
+    }
+
+    .instructions-header p,
+    .instruction-section p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .instruction-section {
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+      margin-top: 16px;
+    }
+
+    .instruction-section h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      letter-spacing: 0;
+    }
+
+    .value-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .value-tile {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 12px;
+    }
+
+    .value-tile strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 1rem;
+    }
+
+    .value-tile span {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.35;
+    }
+
+    .formula {
+      display: inline-block;
+      margin-top: 10px;
+      border: 1px solid rgba(21, 127, 110, 0.22);
+      border-radius: 8px;
+      background: rgba(21, 127, 110, 0.08);
+      color: var(--accent-strong);
+      padding: 10px 12px;
+      font-weight: 800;
+    }
+
+    .example-line {
+      margin-top: 12px;
+    }
+
     .test-result {
       position: fixed;
       left: 12px;
@@ -377,6 +475,19 @@
       .stat {
         min-height: 68px;
       }
+
+      .instructions-panel {
+        max-height: 88vh;
+      }
+
+      .instructions-header {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .value-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
@@ -415,6 +526,7 @@
       <button class="primary" id="dealButton" type="button">Deal</button>
       <button class="secondary" id="peekButton" type="button" aria-pressed="false">Peek Stats</button>
       <button class="secondary" id="pinStatsButton" type="button" aria-pressed="false">Keep Open</button>
+      <button class="secondary" id="instructionsButton" type="button">How to Count</button>
       <button class="ghost" id="newShoeButton" type="button">New Shoe</button>
     </section>
 
@@ -443,6 +555,55 @@
       </div>
     </section>
   </main>
+
+  <section class="instructions-overlay" id="instructionsOverlay" hidden aria-labelledby="instructionsTitle" role="dialog" aria-modal="true">
+    <div class="instructions-panel">
+      <div class="instructions-header">
+        <div>
+          <h2 id="instructionsTitle">How to Count</h2>
+          <p>Use Hi-Lo counting: update the Running Count after every card, then divide by remaining decks when you want the True Count.</p>
+        </div>
+        <button class="secondary" id="closeInstructionsButton" type="button">Close</button>
+      </div>
+
+      <section class="instruction-section">
+        <h3>Card values</h3>
+        <div class="value-grid">
+          <div class="value-tile">
+            <strong>2-6 add +1</strong>
+            <span>Small cards leaving the shoe are good for the player, so the count goes up.</span>
+          </div>
+          <div class="value-tile">
+            <strong>7-9 add 0</strong>
+            <span>Middle cards are neutral in this system, so the count stays the same.</span>
+          </div>
+          <div class="value-tile">
+            <strong>10, J, Q, K, A subtract 1</strong>
+            <span>High cards leaving the shoe are good for the dealer, so the count goes down.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="instruction-section">
+        <h3>Running Count</h3>
+        <p>Running Count is the total of every card value you have seen in the current shoe. Start at 0. If you deal a 5, add +1. If the next card is K, subtract 1. If the next card is 8, add 0.</p>
+        <span class="formula">Running Count = sum of dealt card values</span>
+      </section>
+
+      <section class="instruction-section">
+        <h3>Decks Remaining</h3>
+        <p>Decks Remaining is the number of cards left divided by 52. This trainer rounds that value to the nearest half deck because that is easier to estimate at the table.</p>
+        <span class="formula">Decks Remaining = cards left / 52, rounded to nearest 0.5</span>
+      </section>
+
+      <section class="instruction-section">
+        <h3>True Count</h3>
+        <p>True Count adjusts the Running Count for shoe size. A running count of +6 is stronger with fewer decks left than with many decks left.</p>
+        <span class="formula">True Count = Running Count / Decks Remaining</span>
+        <p class="example-line">Example: Running Count +6 with 3.0 decks remaining gives True Count +2.0.</p>
+      </section>
+    </div>
+  </section>
 
   <script>
     /* COUNTING_ENGINE_START */
@@ -579,6 +740,9 @@
       dealButton: document.getElementById("dealButton"),
       peekButton: document.getElementById("peekButton"),
       pinStatsButton: document.getElementById("pinStatsButton"),
+      instructionsButton: document.getElementById("instructionsButton"),
+      instructionsOverlay: document.getElementById("instructionsOverlay"),
+      closeInstructionsButton: document.getElementById("closeInstructionsButton"),
       newShoeButton: document.getElementById("newShoeButton"),
       deckCount: document.getElementById("deckCount"),
       shoeStatus: document.getElementById("shoeStatus"),
@@ -704,6 +868,16 @@
       });
     }
 
+    function openInstructions() {
+      elements.instructionsOverlay.hidden = false;
+      elements.closeInstructionsButton.focus();
+    }
+
+    function closeInstructions() {
+      elements.instructionsOverlay.hidden = true;
+      elements.instructionsButton.focus();
+    }
+
     function isTypingTarget(target) {
       return ["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(target.tagName);
     }
@@ -712,6 +886,13 @@
     elements.newShoeButton.addEventListener("click", () => startNewShoe(state.selectedDeckCount));
     elements.deckCount.addEventListener("change", (event) => startNewShoe(event.target.value));
     elements.pinStatsButton.addEventListener("click", togglePinnedStats);
+    elements.instructionsButton.addEventListener("click", openInstructions);
+    elements.closeInstructionsButton.addEventListener("click", closeInstructions);
+    elements.instructionsOverlay.addEventListener("click", (event) => {
+      if (event.target === elements.instructionsOverlay) {
+        closeInstructions();
+      }
+    });
 
     elements.peekButton.addEventListener("pointerdown", (event) => {
       event.preventDefault();
@@ -736,6 +917,11 @@
     });
 
     window.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !elements.instructionsOverlay.hidden) {
+        closeInstructions();
+        return;
+      }
+
       if (event.key !== " " || event.repeat || isTypingTarget(event.target)) return;
       event.preventDefault();
       handleDeal();

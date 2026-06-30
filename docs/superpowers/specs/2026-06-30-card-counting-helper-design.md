@@ -42,6 +42,21 @@ The controls stay compact:
 
 Changing deck count starts a new shuffled shoe with that deck count.
 
+## Instruction View
+
+The trainer includes a lightweight `How to Count` instruction panel. It is hidden during practice and opens from a compact control near the main trainer controls.
+
+The panel explains the Hi-Lo system in beginner-friendly terms:
+
+- Low cards `2`, `3`, `4`, `5`, and `6` add `+1`.
+- Neutral cards `7`, `8`, and `9` add `0`.
+- High cards `10`, `J`, `Q`, `K`, and `A` subtract `1`.
+- Running Count is the total of those card values as cards are dealt.
+- Decks Remaining is cards remaining divided by `52`, rounded to the nearest half deck.
+- True Count is Running Count divided by rounded Decks Remaining.
+
+The panel includes a short example: if the running count is `+6` and there are `3.0` decks remaining, the true count is `+2.0`. The instruction view should not replace the practice screen or add scoring.
+
 ## Stats Reveal
 
 Stats are hidden by default. The page should not leak count information until the user deliberately reveals it.

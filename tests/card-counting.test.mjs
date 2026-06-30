@@ -5,6 +5,14 @@ import vm from "node:vm";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const match = html.match(/\/\* COUNTING_ENGINE_START \*\/[\s\S]*?\/\* COUNTING_ENGINE_END \*\//);
 assert.ok(match, "index.html exposes a counting engine block");
+assert.ok(html.includes("How to Count"), "page includes an instruction trigger");
+assert.ok(html.includes("2-6 add +1"), "instructions explain low cards");
+assert.ok(html.includes("7-9 add 0"), "instructions explain neutral cards");
+assert.ok(html.includes("10, J, Q, K, A subtract 1"), "instructions explain high cards");
+assert.ok(html.includes("Running Count"), "instructions explain running count");
+assert.ok(html.includes("Decks Remaining"), "instructions explain decks remaining");
+assert.ok(html.includes("True Count"), "instructions explain true count");
+assert.ok(html.includes("+6") && html.includes("3.0") && html.includes("+2.0"), "instructions include a true-count example");
 
 const context = { console };
 vm.createContext(context);
