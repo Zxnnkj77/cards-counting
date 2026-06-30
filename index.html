@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Card Counting Trainer</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #657085;
+      --line: #d9dee8;
+      --surface: #f7f8fb;
+      --panel: #ffffff;
+      --accent: #157f6e;
+      --accent-strong: #0d6658;
+      --danger: #bd2734;
+      --shadow: 0 24px 60px rgba(23, 32, 51, 0.14);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(247, 248, 251, 0.94)),
+        repeating-linear-gradient(135deg, rgba(21, 127, 110, 0.06) 0 1px, transparent 1px 16px);
+      color: var(--ink);
+    }
+
+    button,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.54;
+    }
+
+    .trainer {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 16px;
+      padding: clamp(16px, 3vw, 32px);
+    }
+
+    .topbar,
+    .controls,
+    .stats {
+      width: min(980px, 100%);
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.15rem, 2.2vw, 1.8rem);
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+
+    .shoe-status {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .deck-select {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.94rem;
+      white-space: nowrap;
+    }
+
+    .deck-select select {
+      min-width: 76px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--ink);
+      padding: 8px 28px 8px 10px;
+    }
+
+    .table {
+      width: min(980px, 100%);
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+      min-height: 0;
+    }
+
+    .card-stage {
+      width: min(74vw, 330px);
+      min-width: 210px;
+      aspect-ratio: 2.5 / 3.5;
+      display: grid;
+      place-items: center;
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      border: 1px solid rgba(23, 32, 51, 0.16);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      position: relative;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .card.ready {
+      background:
+        linear-gradient(145deg, rgba(21, 127, 110, 0.18), rgba(255, 255, 255, 0.9)),
+        repeating-linear-gradient(45deg, rgba(21, 127, 110, 0.16) 0 8px, transparent 8px 16px);
+    }
+
+    .corner {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .corner.top {
+      top: 18px;
+      left: 18px;
+    }
+
+    .corner.bottom {
+      right: 18px;
+      bottom: 18px;
+      transform: rotate(180deg);
+    }
+
+    .rank {
+      font-size: clamp(1.75rem, 7vw, 3.4rem);
+      letter-spacing: 0;
+    }
+
+    .suit {
+      font-size: clamp(1.35rem, 5vw, 2.4rem);
+    }
+
+    .center-rank {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-weight: 900;
+    }
+
+    .center-rank .rank {
+      font-size: clamp(4.4rem, 18vw, 8.8rem);
+      line-height: 0.82;
+    }
+
+    .center-rank .suit {
+      font-size: clamp(3.1rem, 12vw, 6rem);
+      line-height: 0.86;
+    }
+
+    .red {
+      color: var(--danger);
+    }
+
+    .black {
+      color: var(--ink);
+    }
+
+    .placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: rgba(23, 32, 51, 0.72);
+      text-align: center;
+      padding: 24px;
+    }
+
+    .placeholder strong {
+      font-size: clamp(2rem, 8vw, 4rem);
+      letter-spacing: 0;
+    }
+
+    .placeholder span {
+      max-width: 18ch;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .exhausted-label {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      border: 1px solid rgba(189, 39, 52, 0.2);
+      border-radius: 999px;
+      background: rgba(189, 39, 52, 0.08);
+      color: var(--danger);
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding-bottom: 4px;
+    }
+
+    .primary,
+    .secondary,
+    .ghost {
+      min-height: 44px;
+      border-radius: 8px;
+      padding: 0 16px;
+      font-weight: 750;
+    }
+
+    .primary {
+      min-width: 128px;
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 12px 28px rgba(21, 127, 110, 0.24);
+    }
+
+    .primary:hover:not(:disabled) {
+      background: var(--accent-strong);
+    }
+
+    .secondary {
+      background: var(--panel);
+      border-color: var(--line);
+      color: var(--ink);
+    }
+
+    .secondary[aria-pressed="true"] {
+      border-color: rgba(21, 127, 110, 0.35);
+      background: rgba(21, 127, 110, 0.1);
+      color: var(--accent-strong);
+    }
+
+    .ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+
+    .stats {
+      min-height: 86px;
+      transition: opacity 140ms ease, transform 140ms ease;
+    }
+
+    .stats[hidden] {
+      display: block;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(8px);
+      visibility: hidden;
+    }
+
+    .stats-panel {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 1px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--line);
+      box-shadow: 0 14px 32px rgba(23, 32, 51, 0.08);
+    }
+
+    .stat {
+      min-height: 76px;
+      background: rgba(255, 255, 255, 0.94);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 14px;
+    }
+
+    .stat label {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .stat strong {
+      font-size: clamp(1.15rem, 2.8vw, 1.75rem);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .test-result {
+      position: fixed;
+      left: 12px;
+      bottom: 12px;
+      border-radius: 8px;
+      background: var(--ink);
+      color: white;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+
+    @media (max-width: 720px) {
+      .trainer {
+        gap: 12px;
+        padding: 14px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+      }
+
+      .deck-select {
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 5px;
+      }
+
+      .card-stage {
+        width: min(82vw, 310px);
+      }
+
+      .controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .primary,
+      .secondary,
+      .ghost {
+        width: 100%;
+        padding: 0 12px;
+      }
+
+      .stats-panel {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .stat {
+        min-height: 68px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="trainer" aria-label="Card counting trainer">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Card Counting Trainer</h1>
+        <div class="shoe-status" id="shoeStatus">6 decks - 312 cards remaining</div>
+      </div>
+
+      <label class="deck-select">
+        <span>Decks</span>
+        <select id="deckCount" aria-label="Deck count">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="4">4</option>
+          <option value="6" selected>6</option>
+          <option value="8">8</option>
+        </select>
+      </label>
+    </header>
+
+    <section class="table" aria-live="polite" aria-atomic="true">
+      <div class="card-stage">
+        <article class="card ready" id="cardDisplay">
+          <div class="placeholder">
+            <strong>Ready</strong>
+            <span>Deal when you are set.</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Trainer controls">
+      <button class="primary" id="dealButton" type="button">Deal</button>
+      <button class="secondary" id="peekButton" type="button" aria-pressed="false">Peek Stats</button>
+      <button class="secondary" id="pinStatsButton" type="button" aria-pressed="false">Keep Open</button>
+      <button class="ghost" id="newShoeButton" type="button">New Shoe</button>
+    </section>
+
+    <section class="stats" id="statsPanel" hidden aria-live="polite">
+      <div class="stats-panel">
+        <div class="stat">
+          <label>Running Count</label>
+          <strong id="runningCount">0</strong>
+        </div>
+        <div class="stat">
+          <label>Decks Remaining</label>
+          <strong id="decksRemaining">6.0</strong>
+        </div>
+        <div class="stat">
+          <label>True Count</label>
+          <strong id="trueCount">0.0</strong>
+        </div>
+        <div class="stat">
+          <label>Cards Dealt</label>
+          <strong id="cardsDealt">0</strong>
+        </div>
+        <div class="stat">
+          <label>Cards Remaining</label>
+          <strong id="cardsRemaining">312</strong>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* COUNTING_ENGINE_START */
+    var countingEngine = (() => {
+      const VALID_DECK_COUNTS = [1, 2, 4, 6, 8];
+      const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+      const SUITS = ["spades", "hearts", "diamonds", "clubs"];
+
+      function normalizeDeckCount(deckCount) {
+        const numericDeckCount = Number(deckCount);
+        return VALID_DECK_COUNTS.includes(numericDeckCount) ? numericDeckCount : 6;
+      }
+
+      function getHiLoValue(rank) {
+        if (["2", "3", "4", "5", "6"].includes(rank)) return 1;
+        if (["7", "8", "9"].includes(rank)) return 0;
+        if (["10", "J", "Q", "K", "A"].includes(rank)) return -1;
+        throw new Error(`Unsupported card rank: ${rank}`);
+      }
+
+      function buildShoe(deckCount) {
+        const selectedDeckCount = normalizeDeckCount(deckCount);
+        const cards = [];
+
+        for (let deckIndex = 0; deckIndex < selectedDeckCount; deckIndex += 1) {
+          for (const suit of SUITS) {
+            for (const rank of RANKS) {
+              cards.push({
+                id: `${deckIndex}-${suit}-${rank}`,
+                rank,
+                suit,
+                hiLoValue: getHiLoValue(rank)
+              });
+            }
+          }
+        }
+
+        return cards;
+      }
+
+      function shuffleShoe(cards, random = Math.random) {
+        const shuffled = [...cards];
+
+        for (let index = shuffled.length - 1; index > 0; index -= 1) {
+          const swapIndex = Math.floor(random() * (index + 1));
+          [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+        }
+
+        return shuffled;
+      }
+
+      function calculateRoundedDecksRemaining(cardsRemaining) {
+        return Math.round((cardsRemaining / 52) * 2) / 2;
+      }
+
+      function calculateTrueCount(runningCount, roundedDecksRemaining) {
+        if (roundedDecksRemaining === 0) return null;
+        return runningCount / roundedDecksRemaining;
+      }
+
+      function deriveCountState(state) {
+        const cardsDealt = state.dealtCards.length;
+        const cardsRemaining = state.shoe.length - cardsDealt;
+        const rawDecksRemaining = cardsRemaining / 52;
+        const roundedDecksRemaining = calculateRoundedDecksRemaining(cardsRemaining);
+        const trueCount = calculateTrueCount(state.runningCount, roundedDecksRemaining);
+
+        return {
+          ...state,
+          drawIndex: cardsDealt,
+          cardsDealt,
+          cardsRemaining,
+          rawDecksRemaining,
+          roundedDecksRemaining,
+          trueCount,
+          isShoeComplete: cardsRemaining === 0
+        };
+      }
+
+      function createInitialState(deckCount = 6, shoeOverride = null) {
+        const selectedDeckCount = normalizeDeckCount(deckCount);
+        const shoe = shoeOverride ? [...shoeOverride] : shuffleShoe(buildShoe(selectedDeckCount));
+
+        return deriveCountState({
+          selectedDeckCount,
+          shoeId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          shoe,
+          drawIndex: 0,
+          currentCard: null,
+          dealtCards: [],
+          runningCount: 0,
+          isHoldRevealActive: false,
+          isStatsPinned: false,
+          lastAction: "configured"
+        });
+      }
+
+      function dealCard(previousState) {
+        if (previousState.isShoeComplete || previousState.drawIndex >= previousState.shoe.length) {
+          return {
+            ...previousState,
+            lastAction: "deal-card-noop"
+          };
+        }
+
+        const currentCard = previousState.shoe[previousState.drawIndex];
+        const dealtCards = [...previousState.dealtCards, currentCard];
+
+        return deriveCountState({
+          ...previousState,
+          currentCard,
+          dealtCards,
+          runningCount: previousState.runningCount + currentCard.hiLoValue,
+          lastAction: "dealt-card"
+        });
+      }
+
+      return {
+        VALID_DECK_COUNTS,
+        getHiLoValue,
+        buildShoe,
+        shuffleShoe,
+        calculateRoundedDecksRemaining,
+        calculateTrueCount,
+        deriveCountState,
+        createInitialState,
+        dealCard
+      };
+    })();
+    /* COUNTING_ENGINE_END */
+
+    const elements = {
+      cardDisplay: document.getElementById("cardDisplay"),
+      dealButton: document.getElementById("dealButton"),
+      peekButton: document.getElementById("peekButton"),
+      pinStatsButton: document.getElementById("pinStatsButton"),
+      newShoeButton: document.getElementById("newShoeButton"),
+      deckCount: document.getElementById("deckCount"),
+      shoeStatus: document.getElementById("shoeStatus"),
+      statsPanel: document.getElementById("statsPanel"),
+      runningCount: document.getElementById("runningCount"),
+      decksRemaining: document.getElementById("decksRemaining"),
+      trueCount: document.getElementById("trueCount"),
+      cardsDealt: document.getElementById("cardsDealt"),
+      cardsRemaining: document.getElementById("cardsRemaining")
+    };
+
+    const SUIT_MARKS = {
+      spades: "&spades;",
+      hearts: "&hearts;",
+      diamonds: "&diams;",
+      clubs: "&clubs;"
+    };
+
+    let state = countingEngine.createInitialState(6);
+
+    function formatSignedInteger(value) {
+      if (value > 0) return `+${value}`;
+      return String(value);
+    }
+
+    function formatDecks(value) {
+      return value.toFixed(1);
+    }
+
+    function formatTrueCount(value) {
+      if (value === null) return "--";
+      return value.toFixed(1);
+    }
+
+    function isRedSuit(suit) {
+      return suit === "hearts" || suit === "diamonds";
+    }
+
+    function setState(nextState) {
+      state = nextState;
+      render();
+    }
+
+    function startNewShoe(deckCount) {
+      setState(countingEngine.createInitialState(deckCount));
+    }
+
+    function renderPlaceholder() {
+      elements.cardDisplay.className = "card ready";
+      elements.cardDisplay.innerHTML = `
+        <div class="placeholder">
+          <strong>Ready</strong>
+          <span>Deal when you are set.</span>
+        </div>
+      `;
+    }
+
+    function renderCard(card) {
+      const colorClass = isRedSuit(card.suit) ? "red" : "black";
+      const suitMark = SUIT_MARKS[card.suit];
+      const exhaustedLabel = state.isShoeComplete ? `<div class="exhausted-label">Shoe complete</div>` : "";
+
+      elements.cardDisplay.className = `card ${colorClass}`;
+      elements.cardDisplay.innerHTML = `
+        ${exhaustedLabel}
+        <div class="corner top">
+          <div class="rank">${card.rank}</div>
+          <div class="suit">${suitMark}</div>
+        </div>
+        <div class="center-rank">
+          <div class="rank">${card.rank}</div>
+          <div class="suit">${suitMark}</div>
+        </div>
+        <div class="corner bottom">
+          <div class="rank">${card.rank}</div>
+          <div class="suit">${suitMark}</div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const statsVisible = state.isHoldRevealActive || state.isStatsPinned;
+
+      if (state.currentCard) {
+        renderCard(state.currentCard);
+      } else {
+        renderPlaceholder();
+      }
+
+      elements.dealButton.disabled = state.isShoeComplete;
+      elements.dealButton.textContent = state.isShoeComplete ? "Shoe Complete" : "Deal";
+      elements.deckCount.value = String(state.selectedDeckCount);
+      elements.shoeStatus.textContent = `${state.selectedDeckCount} decks - ${state.cardsRemaining} cards remaining`;
+      elements.statsPanel.hidden = !statsVisible;
+      elements.peekButton.setAttribute("aria-pressed", String(state.isHoldRevealActive));
+      elements.pinStatsButton.setAttribute("aria-pressed", String(state.isStatsPinned));
+
+      elements.runningCount.textContent = formatSignedInteger(state.runningCount);
+      elements.decksRemaining.textContent = formatDecks(state.roundedDecksRemaining);
+      elements.trueCount.textContent = formatTrueCount(state.trueCount);
+      elements.cardsDealt.textContent = String(state.cardsDealt);
+      elements.cardsRemaining.textContent = String(state.cardsRemaining);
+    }
+
+    function handleDeal() {
+      setState(countingEngine.dealCard(state));
+    }
+
+    function setHoldReveal(isActive) {
+      if (state.isHoldRevealActive === isActive) return;
+      setState({
+        ...state,
+        isHoldRevealActive: isActive,
+        lastAction: isActive ? "peek-started" : "peek-ended"
+      });
+    }
+
+    function togglePinnedStats() {
+      setState({
+        ...state,
+        isStatsPinned: !state.isStatsPinned,
+        lastAction: "toggled-stats"
+      });
+    }
+
+    function isTypingTarget(target) {
+      return ["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(target.tagName);
+    }
+
+    elements.dealButton.addEventListener("click", handleDeal);
+    elements.newShoeButton.addEventListener("click", () => startNewShoe(state.selectedDeckCount));
+    elements.deckCount.addEventListener("change", (event) => startNewShoe(event.target.value));
+    elements.pinStatsButton.addEventListener("click", togglePinnedStats);
+
+    elements.peekButton.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      elements.peekButton.setPointerCapture(event.pointerId);
+      setHoldReveal(true);
+    });
+    elements.peekButton.addEventListener("pointerup", () => setHoldReveal(false));
+    elements.peekButton.addEventListener("pointercancel", () => setHoldReveal(false));
+    elements.peekButton.addEventListener("pointerleave", () => setHoldReveal(false));
+    elements.peekButton.addEventListener("blur", () => setHoldReveal(false));
+    elements.peekButton.addEventListener("keydown", (event) => {
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        setHoldReveal(true);
+      }
+    });
+    elements.peekButton.addEventListener("keyup", (event) => {
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        setHoldReveal(false);
+      }
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (event.key !== " " || event.repeat || isTypingTarget(event.target)) return;
+      event.preventDefault();
+      handleDeal();
+    });
+
+    function runBrowserAssertions() {
+      const results = [];
+      const assert = (condition, message) => {
+        if (!condition) throw new Error(message);
+        results.push(message);
+      };
+
+      assert(countingEngine.getHiLoValue("5") === 1, "5 maps to +1");
+      assert(countingEngine.getHiLoValue("8") === 0, "8 maps to 0");
+      assert(countingEngine.getHiLoValue("K") === -1, "K maps to -1");
+      assert(countingEngine.buildShoe(6).length === 312, "6 deck shoe has 312 cards");
+      assert(countingEngine.calculateRoundedDecksRemaining(38) === 0.5, "38 cards rounds to 0.5 decks");
+      assert(countingEngine.calculateTrueCount(4, 0) === null, "zero decks has null true count");
+
+      const result = document.createElement("div");
+      result.className = "test-result";
+      result.textContent = `${results.length} browser assertions passed`;
+      document.body.append(result);
+      console.info("Browser assertions passed", results);
+    }
+
+    render();
+
+    if (new URLSearchParams(window.location.search).get("test") === "1") {
+      runBrowserAssertions();
+    }
+  </script>
+</body>
+</html>
